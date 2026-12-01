@@ -1,0 +1,25 @@
+# 构建产物
+build/
+*.apk
+!release/*.apk
+
+# 签名密钥 —— 绝对不能提交！
+keys/
+*.pem
+*.p12
+*.jks
+*.keystore
+
+# Python
+__pycache__/
+*.pyc
+
+# 编辑器
+.idea/
+.vscode/
+*.iml
+.DS_Store
+
+# 临时文件
+*.tmp
+*.log
