@@ -238,7 +238,7 @@ final class Api {
             String sn = Json.field(resp, "data.0.wnumber");
             if (sn != null) {
                 String name = Json.field(resp, "data.0.vehicle_name");
-                return new String[] {sn, name == null ? "九号电动车" : name};
+                return new String[] {sn, name == null ? "电动车" : name};
             }
         }
         throw new RuntimeException("账号下没有找到车辆");

@@ -25,15 +25,18 @@ public class VoltProvider2 extends AppWidgetProvider {
         for (int id : ids) {
             RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_volt_mini);
             if (volt == null) {
-                v.setTextViewText(R.id.volt2, "—");
+                v.setTextViewText(R.id.pct2main, "—%");
+                v.setTextViewText(R.id.volt2, "");
                 v.setTextViewText(R.id.pct2, Store.hasLogin(c) ? "读取中" : "未设置");
             } else {
+                // 百分比是主角（由电压推算），电压退到旁边做参考
+                v.setTextViewText(R.id.pct2main, pct.isEmpty() ? "—%" : pct + "%");
                 v.setTextViewText(R.id.volt2, VoltWidgetProvider.trimV(volt));
-                String s = pct.isEmpty() ? "" : pct + "%";
-                if ("1".equals(charging)) s = s + " ⚡";
+                String s = "";
+                if ("1".equals(charging)) s = "⚡ ";
                 if (upd != null) {
                     String ts = VoltWidgetProvider.stamp(upd);
-                    if (!ts.isEmpty()) s = s.isEmpty() ? ts : s + "  " + ts;
+                    if (!ts.isEmpty()) s = s + ts;
                 }
                 v.setTextViewText(R.id.pct2, s);
             }
@@ -54,6 +57,7 @@ public class VoltProvider2 extends AppWidgetProvider {
                 android.app.PendingIntent.FLAG_UPDATE_CURRENT
                     | android.app.PendingIntent.FLAG_IMMUTABLE);
             v.setOnClickPendingIntent(R.id.volt2, rpi);
+            v.setOnClickPendingIntent(R.id.pct2main, rpi);
 
             m.updateAppWidget(id, v);
         }

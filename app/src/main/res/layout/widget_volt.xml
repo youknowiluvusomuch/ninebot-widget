@@ -15,18 +15,36 @@
         android:textSize="11sp"
         android:maxLines="1"
         android:ellipsize="end"
-        android:text="九号电摩" />
+        android:text="电动车" />
 
-    <TextView
-        android:id="@+id/volt"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:textColor="#FFFFFFFF"
-        android:textSize="34sp"
-        android:maxLines="1"
-        android:includeFontPadding="false"
-        android:paddingTop="2dp"
-        android:text="—" />
+        android:orientation="horizontal"
+        android:baselineAligned="true"
+        android:paddingTop="2dp">
+
+        <TextView
+            android:id="@+id/pct"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textColor="#FFFFFFFF"
+            android:textSize="34sp"
+            android:maxLines="1"
+            android:includeFontPadding="false"
+            android:text="—%" />
+
+        <TextView
+            android:id="@+id/volt"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
+            android:textColor="#B3FFFFFF"
+            android:textSize="20sp"
+            android:maxLines="1"
+            android:includeFontPadding="false"
+            android:text="—" />
+    </LinearLayout>
 
     <TextView
         android:id="@+id/sub"

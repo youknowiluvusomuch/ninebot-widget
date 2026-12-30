@@ -6,6 +6,7 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
+import android.widget.Toast;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -99,22 +100,58 @@ final class OemHelper {
         return "跳转失败，请手动到 设置 → 电池 里允许后台运行";
     }
 
-    /** 打开「闹钟和提醒」（Android 12+ 精确闹钟）。 */
+    /** 打开「闹钟和提醒」（Android 12+ 精确闹钟）—— 逐级兜底，直到打开某个页面。 */
     static void openExactAlarmSettings(Context c) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return;
-        try {
-            Intent i = new Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM);
-            i.setData(Uri.parse("package:" + c.getPackageName()));
-            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            c.startActivity(i);
-        } catch (Exception e) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+            Toast.makeText(c, "Android 12 以下不需要这个权限", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        // 1) 标准 API：直接跳到本应用的「闹钟和提醒」开关页
+        if (tryStart(c, android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                     "package:" + c.getPackageName())) return;
+
+        // 2) 字符串写法（部分 ROM 改过常量名）
+        if (tryStart(c, "android.settings.REQUEST_SCHEDULE_EXACT_ALARM",
+                     "package:" + c.getPackageName())) return;
+
+        // 3) 应用详情页（里面也能找到「闹钟和提醒」）
+        if (tryStart(c, android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                     "package:" + c.getPackageName())) return;
+
+        // 4) OPPO/ColorOS 的私有页面
+        for (String[] ca : new String[][]{
+            {"com.coloros.safecenter",
+             "com.coloros.safecenter.permission.singlepage.PermissionSinglePageActivity"},
+            {"com.oplus.safecenter",
+             "com.oplus.safecenter.permission.singlepage.PermissionSinglePageActivity"},
+        }) {
             try {
-                Intent i2 = new Intent("android.settings.REQUEST_SCHEDULE_EXACT_ALARM");
-                i2.setData(Uri.parse("package:" + c.getPackageName()));
-                i2.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                c.startActivity(i2);
+                Intent i = new Intent();
+                i.setComponent(new ComponentName(ca[0], ca[1]));
+                i.putExtra("pkg_name", c.getPackageName());
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                c.startActivity(i);
+                return;
             } catch (Exception ignored) {
             }
+        }
+
+        // 5) 全部失败：给文字指引
+        Toast.makeText(c,
+            "请手动打开：设置 → 应用 → 九号电压 → 闹钟和提醒 → 允许",
+            Toast.LENGTH_LONG).show();
+    }
+
+    private static boolean tryStart(Context c, String action, String data) {
+        try {
+            Intent i = new Intent(action);
+            if (data != null) i.setData(Uri.parse(data));
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            c.startActivity(i);
+            return true;
+        } catch (Exception e) {
+            return false;
         }
     }
 

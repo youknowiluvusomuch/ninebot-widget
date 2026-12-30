@@ -24,25 +24,34 @@ public class VoltWidgetProvider extends AppWidgetProvider {
     static void render(Context c, AppWidgetManager m, int[] ids) {
         String volt = Store.get(c, "volt", null);
         String pct = Store.get(c, "pct", "");
+        String pctSource = Store.get(c, "pct_source", "volt");
+        String cellVolt = Store.get(c, "cell_volt", "");
         String temp = Store.get(c, "temp", "");
         String cycles = Store.get(c, "cycles", "");
         String mileage = Store.get(c, "mileage", "");
         String charging = Store.get(c, "charging", "");
         String upd = Store.get(c, "updated", null);
         String err = Store.get(c, "last_error", "");
-        String name = Store.get(c, "vehicle_name", "九号电动车");
+        String name = Store.get(c, "vehicle_name", "电动车");
+        int platform = Battery.getPlatform(c);
 
         for (int id : ids) {
             RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_volt);
 
             if (volt == null) {
                 v.setTextViewText(R.id.volt, "—");
+                v.setTextViewText(R.id.pct, "");
                 v.setTextViewText(R.id.sub, Store.hasLogin(c) ? "正在读取…" : "点这里设置账号");
             } else {
                 v.setTextViewText(R.id.volt, trimV(volt));
+                // 电量百分比：由电压推算，像手机电量那样大字显示
+                if (!pct.isEmpty()) {
+                    v.setTextViewText(R.id.pct, pct + "%");
+                } else {
+                    v.setTextViewText(R.id.pct, "—%");
+                }
                 StringBuilder sb = new StringBuilder();
-                if (!pct.isEmpty()) sb.append("电量 ").append(pct).append("%");
-                if ("1".equals(charging)) sb.append(" · 充电中");
+                if ("1".equals(charging)) sb.append("充电中");
                 if (sb.length() == 0) sb.append(name);
                 v.setTextViewText(R.id.sub, sb.toString());
             }
@@ -50,7 +59,11 @@ public class VoltWidgetProvider extends AppWidgetProvider {
             v.setTextViewText(R.id.title, name);
 
             StringBuilder meta = new StringBuilder();
-            if (!mileage.isEmpty()) meta.append("续航 ").append(round1(mileage)).append("km");
+            if (!cellVolt.isEmpty()) meta.append(cellVolt).append("V/节");
+            if (!mileage.isEmpty()) {
+                if (meta.length() > 0) meta.append("   ");
+                meta.append("续航 ").append(round1(mileage)).append("km");
+            }
             if (!temp.isEmpty()) {
                 if (meta.length() > 0) meta.append("   ");
                 meta.append("电池 ").append(temp).append("°C");
@@ -61,9 +74,10 @@ public class VoltWidgetProvider extends AppWidgetProvider {
             }
             v.setTextViewText(R.id.meta, meta.toString());
 
+            String plat = platform == Battery.PLATFORM_76 ? "76V" : "72V";
             String foot;
             if (err != null && !err.isEmpty()) foot = "⚠ " + err;
-            else if (upd != null) foot = "更新于 " + stamp(upd) + " · 点击刷新";
+            else if (upd != null) foot = "更新于 " + stamp(upd) + " · " + plat;
             else foot = "点击刷新";
             v.setTextViewText(R.id.foot, foot);
 
@@ -80,6 +94,7 @@ public class VoltWidgetProvider extends AppWidgetProvider {
             PendingIntent rpi = PendingIntent.getBroadcast(c, 1, rf,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
             v.setOnClickPendingIntent(R.id.volt, rpi);
+            v.setOnClickPendingIntent(R.id.pct, rpi);
 
             m.updateAppWidget(id, v);
         }

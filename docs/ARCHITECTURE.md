@@ -20,6 +20,7 @@
 ┌──────────────▼──────────────────────────┐
 │  业务层                                   │
 │  VoltService     拉数据 + 渲染            │
+│  Battery         电压 → 电量百分比         │
 │  Store           本地配置与缓存            │
 │  OemHelper       国产 ROM 权限引导         │
 └──────────────┬──────────────────────────┘
@@ -140,6 +141,13 @@ Ticker.start()                   ← 启动定时
 - `push()` —— 通知两个组件重绘
 - `start()` —— 前台场景（设置页点刷新）直接起 Service
 - `request()` —— 后台场景（小组件、定时器）走广播
+
+**`Battery.java`**
+- 电压 → 电量百分比的核心算法
+- 两个平台（72V=20串 / 76V=21串）的串数定义
+- 三元锂放电曲线锚点 + 分段线性插值
+- 平台选择的读写（`getPlatform` / `setPlatform`）
+- 详见 [BATTERY.md](BATTERY.md)
 
 **`Store.java`**
 - `SharedPreferences` 封装

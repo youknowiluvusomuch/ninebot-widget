@@ -73,17 +73,25 @@ final class Ticker {
         am.cancel(pi(c));
     }
 
-    /** 打开系统闹钟精确调度权限页（部分机型需要手动允许）。 */
-    static void askExactAlarmPermission(Context c) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return;
+    /** 当前是否已拿到「闹钟和提醒」权限。 */
+    static boolean hasExactAlarm(Context c) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return true;
         try {
             AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
-            if (am != null && am.canScheduleExactAlarms()) return;
-            Intent i = new Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM);
-            i.setData(android.net.Uri.parse("package:" + c.getPackageName()));
-            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            c.startActivity(i);
-        } catch (Exception ignored) {
+            return am == null || am.canScheduleExactAlarms();
+        } catch (Throwable t) {
+            return false;
         }
+    }
+
+    /**
+     * 申请「闹钟和提醒」权限。
+     * 返回 true 表示已经授权，false 表示还没授权（已跳到设置页让用户开）。
+     */
+    static boolean askExactAlarmPermission(Context c) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return true;
+        if (hasExactAlarm(c)) return true;
+        OemHelper.openExactAlarmSettings(c);
+        return false;
     }
 }

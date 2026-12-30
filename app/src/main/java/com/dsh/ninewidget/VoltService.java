@@ -60,8 +60,23 @@ public class VoltService extends Service {
         String volt = bat.get("volt");
         if (volt == null) volt = sum.get("volt");
         Store.put(c, "volt", volt == null ? "—" : volt);
-        String pct = bat.get("pct") != null ? bat.get("pct") : sum.get("pct");
-        Store.put(c, "pct", pct == null ? "" : pct);
+
+        // 电量百分比：不用九号上报的值，改用电压按平台串数反推。
+        // 九号的百分比来自 BMS 库仑计，循环几百次后会和实际电压对不上
+        // （实测 88.1V 时报 54%，明显偏低）；电压是物理量，更可信。
+        int platform = Battery.getPlatform(c);
+        int pctCalc = Battery.percentFromString(volt, platform);
+        if (pctCalc >= 0) {
+            Store.put(c, "pct", String.valueOf(pctCalc));
+            Store.put(c, "pct_source", "volt");
+        } else {
+            // 没拿到电压才退回九号的值，并在界面上标注来源
+            String pct = bat.get("pct") != null ? bat.get("pct") : sum.get("pct");
+            Store.put(c, "pct", pct == null ? "" : pct);
+            Store.put(c, "pct_source", pct == null ? "none" : "ninebot");
+        }
+        double cellV = Battery.cellVoltage(volt, platform);
+        Store.put(c, "cell_volt", cellV > 0 ? String.format(java.util.Locale.US, "%.3f", cellV) : "");
         Store.put(c, "temp", bat.get("temp") == null ? "" : bat.get("temp"));
         Store.put(c, "cycles", bat.get("cycles") == null ? "" : bat.get("cycles"));
         Store.put(c, "charging", bat.get("charging") == null ? "" : bat.get("charging"));

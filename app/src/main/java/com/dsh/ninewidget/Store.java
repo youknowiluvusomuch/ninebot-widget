@@ -9,8 +9,21 @@ import java.util.Map;
 final class Store {
     private static final String PREF = "ninewidget";
 
+    // SharedPreferences 对同一个 key 只保存一种类型，用错类型会抛 ClassCastException，
+    // 在 Activity 启动路径上就会直接闪退。所有读操作都做类型兜底。
+
     static String get(Context c, String k, String def) {
-        return prefs(c).getString(k, def);
+        try {
+            return prefs(c).getString(k, def);
+        } catch (ClassCastException e) {
+            // 曾经存成数字，转成字符串返回，避免崩溃
+            try {
+                Object o = prefs(c).getAll().get(k);
+                return o == null ? def : String.valueOf(o);
+            } catch (Throwable t) {
+                return def;
+            }
+        }
     }
 
     static void put(Context c, String k, String v) {
@@ -18,7 +31,11 @@ final class Store {
     }
 
     static boolean getBool(Context c, String k, boolean def) {
-        return prefs(c).getBoolean(k, def);
+        try {
+            return prefs(c).getBoolean(k, def);
+        } catch (ClassCastException e) {
+            return def;
+        }
     }
 
     static void putBool(Context c, String k, boolean v) {
@@ -26,7 +43,18 @@ final class Store {
     }
 
     static int getInt(Context c, String k, int def) {
-        return prefs(c).getInt(k, def);
+        try {
+            return prefs(c).getInt(k, def);
+        } catch (ClassCastException e) {
+            // 数字类型之间互相兼容（存成 long 也能读成 int）
+            try {
+                Object o = prefs(c).getAll().get(k);
+                if (o instanceof Number) return ((Number) o).intValue();
+                if (o instanceof String) return Integer.parseInt((String) o);
+            } catch (Throwable ignored) {
+            }
+            return def;
+        }
     }
 
     static void putInt(Context c, String k, int v) {
@@ -34,13 +62,24 @@ final class Store {
     }
 
     static int incInt(Context c, String k) {
-        int v = prefs(c).getInt(k, 0) + 1;
+        int v = getInt(c, k, 0) + 1;
         prefs(c).edit().putInt(k, v).apply();
         return v;
     }
 
     static long getLong(Context c, String k, long def) {
-        return prefs(c).getLong(k, def);
+        try {
+            return prefs(c).getLong(k, def);
+        } catch (ClassCastException e) {
+            // 关键兜底：早期版本把 updated 存成过 String，这里能救回来
+            try {
+                Object o = prefs(c).getAll().get(k);
+                if (o instanceof Number) return ((Number) o).longValue();
+                if (o instanceof String) return Long.parseLong(((String) o).trim());
+            } catch (Throwable ignored) {
+            }
+            return def;
+        }
     }
 
     static void putLong(Context c, String k, long v) {

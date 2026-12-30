@@ -56,11 +56,26 @@ mkdir -p "$OUT_DIR/gen" "$OUT_DIR/classes"
 
 echo "==> 编译 Java"
 find app/src/main/java "$OUT_DIR/gen" -name '*.java' > "$OUT_DIR/sources.txt"
-javac -J-Xmx256m -J-XX:+UseSerialGC \
-  -source 8 -target 8 \
-  -classpath "$ANDROID_JAR:$OUT_DIR/gen" \
-  -d "$OUT_DIR/classes" \
-  @"$OUT_DIR/sources.txt"
+
+# javac 在内存紧张的机器上也会被 OOM killer 杀掉，同样带降堆重试
+JAVAC_OK=0
+for heap in 256m 192m 128m 96m; do
+  for attempt in 1 2 3; do
+    if javac -J-Xmx$heap -J-Xss512k -J-XX:+UseSerialGC -J-XX:TieredStopAtLevel=1 \
+         -source 8 -target 8 \
+         -classpath "$ANDROID_JAR:$OUT_DIR/gen" \
+         -d "$OUT_DIR/classes" \
+         @"$OUT_DIR/sources.txt" >/dev/null 2>&1; then
+      echo "    编译成功（堆 ${heap}，第 ${attempt} 次）"
+      JAVAC_OK=1
+      break 2
+    fi
+  done
+done
+if [ "$JAVAC_OK" -ne 1 ]; then
+  echo "    javac 失败：内存不足。关掉其他应用后重试。"
+  exit 1
+fi
 
 echo "==> 转 dex"
 rm -rf "$OUT_DIR/dex"; mkdir -p "$OUT_DIR/dex"
